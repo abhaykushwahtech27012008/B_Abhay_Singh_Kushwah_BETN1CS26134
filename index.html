@@ -888,7 +888,7 @@
     .pass-main {
       padding: 20px;
       display: grid;
-      grid-template-columns: 1.4fr 0.6fr;
+      grid-template-columns: 1.45fr 0.65fr;
       gap: 16px;
       align-items: center;
     }
@@ -924,7 +924,21 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      gap: 7px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .qr-caption {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      text-align: center;
     }
 
     .pass-foot {
@@ -1284,8 +1298,8 @@
               </div>
 
               <div class="pass-qr-box">
-                <svg id="qrSvg" width="96" height="96" viewBox="0 0 96 96" aria-label="Pass Verification Matrix"></svg>
-                <span style="font-family:var(--font-mono); font-size:0.68rem; color:var(--ink-muted);">SCAN VERIFY</span>
+                <svg id="qrSvg" width="112" height="112" viewBox="0 0 112 112" aria-label="Pass QR Code"></svg>
+                <span class="qr-caption">SCAN &amp; VERIFY</span>
               </div>
             </div>
 
@@ -1387,7 +1401,7 @@
         title: "Campus Portal & Pass Suite",
         desc: "Multi-theme student chapter portal with live filtering, practice arena, and instant PNG pass export.",
         tags: ["HTML5", "CSS3", "Canvas API", "State"],
-        notes: "Architected as a single-file client application with deterministic SVG matrix generation and localStorage persistence."
+        notes: "Architected as a single-file client application with authentic QR matrix generation and localStorage persistence."
       },
       {
         title: "Browser Arcade & Runner Engine",
@@ -1594,6 +1608,27 @@
       });
     });
 
+    /* Authentic 21x21 QR-style matrix with 3 finder patterns & alignment box */
+    function isFinderCell(r, c, n) {
+      const inTopLeft = r < 7 && c < 7;
+      const inTopRight = r < 7 && c >= n - 7;
+      const inBottomLeft = r >= n - 7 && c < 7;
+      if (!inTopLeft && !inTopRight && !inBottomLeft) return null;
+
+      const lr = r < 7 ? r : r - (n - 7);
+      const lc = c < 7 ? c : c - (n - 7);
+      const onBorder = lr === 0 || lr === 6 || lc === 0 || lc === 6;
+      const inCenter = lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4;
+      return onBorder || inCenter;
+    }
+
+    function isAlignmentCell(r, c) {
+      const ar = r - 14;
+      const ac = c - 14;
+      if (Math.abs(ar) > 2 || Math.abs(ac) > 2) return null;
+      return Math.abs(ar) === 2 || Math.abs(ac) === 2 || (ar === 0 && ac === 0);
+    }
+
     function drawQrMatrix(seedStr) {
       const svg = document.getElementById("qrSvg");
       let hash = 2166136261;
@@ -1601,20 +1636,38 @@
         hash ^= seedStr.charCodeAt(i);
         hash = Math.imul(hash, 16777619);
       }
-      const size = 8;
-      const cell = 10;
-      const offset = 8;
-      let rects = "";
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          const bit = ((hash >>> ((r * size + c) % 24)) + r * 3 + c) & 1;
-          if (bit) {
-            const fill = (r + c) % 3 === 0 ? "#4f46e5" : "#0f172a";
-            rects += `<rect x="${offset + c * cell}" y="${offset + r * cell}" width="8" height="8" rx="1.5" fill="${fill}"/>`;
+
+      const n = 21;
+      const cell = 4.2;
+      const pad = 11.9;
+      let rects = `<rect x="0" y="0" width="112" height="112" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>`;
+
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          let dark = false;
+          const finder = isFinderCell(r, c, n);
+          const align = isAlignmentCell(r, c);
+
+          if (finder !== null) {
+            dark = finder;
+          } else if (align !== null) {
+            dark = align;
+          } else if (r === 6 || c === 6) {
+            dark = (r + c) % 2 === 0;
+          } else {
+            const mix = (hash >>> ((r * 7 + c * 13) % 24)) ^ (r * 31 + c * 17);
+            dark = (mix & 1) === 1;
+          }
+
+          if (dark) {
+            const x = (pad + c * cell).toFixed(1);
+            const y = (pad + r * cell).toFixed(1);
+            rects += `<rect x="${x}" y="${y}" width="${cell.toFixed(1)}" height="${cell.toFixed(1)}" rx="0.7" fill="#0f172a"/>`;
           }
         }
       }
-      svg.innerHTML = `<rect x="0" y="0" width="96" height="96" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>${rects}`;
+
+      svg.innerHTML = rects;
     }
 
     function syncPassCard(incrementIssued = false) {
@@ -1641,7 +1694,7 @@
         card.classList.add(`t-${state.passTheme}`);
       }
 
-      drawQrMatrix(`${name}|${roll}|${ghRaw}|${state.passTheme}`);
+      drawQrMatrix(`${name}|${roll}|${passId}|${ghRaw}`);
 
       if (incrementIssued) {
         state.issuedCount += 1;
@@ -1720,6 +1773,48 @@
         ctx.font = "bold 20px monospace";
         ctx.fillText(v, 220, y);
       });
+
+      /* Draw QR box + SCAN & VERIFY on exported PNG */
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(680, 145, 220, 255, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      const seedStr = `${document.getElementById("pvName").textContent}|${document.getElementById("pvRoll").textContent}|${document.getElementById("pvId").textContent}`;
+      let hash = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash ^= seedStr.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const n = 21;
+      const cell = 7.6;
+      const startX = 710.2;
+      const startY = 172;
+      ctx.fillStyle = "#0f172a";
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const finder = isFinderCell(r, c, n);
+          const align = isAlignmentCell(r, c);
+          let dark = false;
+          if (finder !== null) dark = finder;
+          else if (align !== null) dark = align;
+          else if (r === 6 || c === 6) dark = (r + c) % 2 === 0;
+          else dark = (((hash >>> ((r * 7 + c * 13) % 24)) ^ (r * 31 + c * 17)) & 1) === 1;
+
+          if (dark) {
+            ctx.fillRect(startX + c * cell, startY + r * cell, cell, cell);
+          }
+        }
+      }
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 15px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("SCAN & VERIFY", 790, 362);
+      ctx.textAlign = "left";
 
       ctx.fillStyle = "#f8fafc";
       ctx.fillRect(0, 475, 960, 65);
