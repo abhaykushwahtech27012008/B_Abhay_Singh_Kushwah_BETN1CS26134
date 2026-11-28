@@ -186,6 +186,34 @@
       opacity: 0.95;
     }
 
+    .download-btn {
+      border: none;
+      background: linear-gradient(135deg, var(--indigo), var(--cyan));
+      color: #ffffff;
+      font-family: var(--font-pass);
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 10px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.26);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .download-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(79, 70, 229, 0.34);
+    }
+
+    .download-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
     /* Stickers System */
     .stickers-hidden .sticker {
       display: none !important;
@@ -956,6 +984,7 @@
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     /* Modal & Toast */
@@ -1310,8 +1339,15 @@
           </div>
 
           <div class="pass-actions">
+            <button class="download-btn" id="downloadPngBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download Pass</span>
+            </button>
             <button class="pill-btn" id="copyIdBtn" type="button">Copy Pass ID</button>
-            <button class="pill-btn primary" id="downloadPngBtn" type="button">Download Pass (PNG)</button>
           </div>
         </div>
       </div>
@@ -1608,7 +1644,6 @@
       });
     });
 
-    /* Authentic 21x21 QR-style matrix with 3 finder patterns & alignment box */
     function isFinderCell(r, c, n) {
       const inTopLeft = r < 7 && c < 7;
       const inTopRight = r < 7 && c >= n - 7;
@@ -1774,7 +1809,6 @@
         ctx.fillText(v, 220, y);
       });
 
-      /* Draw QR box + SCAN & VERIFY on exported PNG */
       ctx.fillStyle = "#f8fafc";
       ctx.strokeStyle = "#cbd5e1";
       ctx.lineWidth = 2;
